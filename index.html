@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyMoney</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0E1714">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MyMoney">
+<meta name="claude:search" content="App para um adolescente organizar o próprio dinheiro, com abas de início, movimentações, metas com foto (lista de desejos), planejamento com limite mensal e estatísticas por mês. Visual verde escuro com cartões arredondados e barras de progresso. Parecido com um controle de gastos ou orçamento pessoal.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF5F1;--card:#fff;--c2:#E3EEE8;--ink:#13261F;--soft:#5E7A70;--acc:#1E8A5E;--in:#1E8A5E;--out:#D9533F;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1714;--card:#1B2925;--c2:#283A34;--ink:#EAF4EF;--soft:#93ADA4;--acc:#8FD9B6;--in:#8FD9B6;--out:#FF8A75;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1714;--card:#1B2925;--c2:#283A34;--ink:#EAF4EF;--soft:#93ADA4;--acc:#8FD9B6;--in:#8FD9B6;--out:#FF8A75;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:1rem 1rem 6rem}
+h1{font-size:1.5rem;margin:.25rem 0 1rem}h2{font-size:1.1rem;margin:0 0 .75rem}
+.card{background:var(--card);border-radius:22px;padding:1rem;margin-bottom:.9rem}
+.sub{background:var(--c2);border-radius:16px;padding:.8rem}
+.soft{color:var(--soft);font-size:.9rem}
+.big{font-size:clamp(2.4rem,11vw,3.2rem);font-weight:800;letter-spacing:-.03em;margin:.1rem 0 .8rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.grid b{font-size:1.3rem}
+.e{color:var(--in)}.g{color:var(--out)}
+.bar{height:12px;border-radius:6px;background:var(--c2);overflow:hidden;margin:.5rem 0}
+.sub .bar{background:var(--card)}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bar i.over{background:var(--out)}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+input,select,button{font:inherit;color:inherit;border-radius:12px;border:1.5px solid var(--c2);background:var(--bg);padding:.6rem .7rem;width:100%}
+.row{display:flex;gap:.5rem;margin-bottom:.5rem}
+.btn{background:var(--acc);color:var(--bg);border:0;font-weight:600;cursor:pointer}
+.tipo button{font-weight:600;cursor:pointer}
+.tipo .on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;align-items:center;gap:.6rem;padding:.6rem 0;border-top:1px solid var(--c2)}
+li:first-child{border-top:0}
+.d{flex:1;min-width:0}.x{width:auto;border:0;background:none;color:var(--soft);cursor:pointer}
+.meta{display:flex;gap:.8rem;align-items:flex-start}
+.ph{width:64px;height:64px;border-radius:14px;background:var(--c2);object-fit:cover;flex:none;display:grid;place-items:center;font-size:1.6rem}
+.chart{display:flex;align-items:flex-end;gap:.5rem;height:150px;margin-top:.5rem}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;height:100%;justify-content:flex-end}
+.col div{width:100%;display:flex;gap:2px;align-items:flex-end;flex:1}
+.col span{flex:1;border-radius:6px 6px 0 0;min-height:2px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;justify-content:center;padding:.4rem .4rem calc(.4rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--c2)}
+nav button{border:0;background:none;width:auto;flex:1;max-width:100px;font-size:.72rem;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:.35rem}
+nav button big{font-size:1.25rem}nav .on{color:var(--acc);font-weight:600}
+.err{color:var(--out);font-size:.85rem;min-height:1em}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const CATS={e:["Mesada","Trabalho/bico","Presente","Outro"],g:["Lanche","Lazer","Roupa","Transporte","Jogos/apps","Escola","Outro"]};
+const TABS=[["inicio","🏠","Início"],["mov","💸","Movimentos"],["metas","🎯","Metas"],["plano","🗓️","Plano"],["stats","📊","Estatísticas"]];
+let tab="inicio",tipo="e",d={tx:[],metas:[],limite:0};
+try{const s=JSON.parse(localStorage.getItem("grana"));if(s)d=Object.assign(d,s)}catch(e){}
+if(d.meta){d.metas.push({id:1,n:d.meta.n,v:d.meta.v,g:0});delete d.meta}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[<&"]/g,c=>({"<":"&lt;","&":"&amp;",'"':"&quot;"}[c]));
+const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const save=()=>{try{localStorage.setItem("grana",JSON.stringify(d))}catch(e){$("err")&&($("err").textContent="Não deu para salvar: a foto pode ser grande demais.")}};
+const mk=dt=>{const x=new Date(dt);return x.getFullYear()+"-"+x.getMonth()};
+const doMes=t=>mk(t.dt)==mk(Date.now());
+const soma=(a,t)=>a.filter(x=>x.t==t).reduce((s,x)=>s+x.v,0);
+const pct=(a,b)=>b>0?Math.min(100,a/b*100):0;
+const metaHTML=m=>`<div class="sp"><b>${esc(m.n)}</b><span class="soft">${Math.floor(pct(m.g,m.v))}%</span></div><div class="bar"><i style="width:${pct(m.g,m.v)}%"></i></div><div class="soft">${R(m.g)} de ${R(m.v)}${m.g<m.v?" · faltam "+R(m.v-m.g):" · conseguiu! 🎉"}</div>`;
+const V={
+inicio(){const s=soma(d.tx,"e")-soma(d.tx,"g"),m=d.tx.filter(doMes);
+ return `<h1>💸 MyMoney</h1><div id="inst"></div><div class="card"><div class="soft">Meu saldo atual</div><div class="big" style="${s<0?"color:var(--out)":""}">${R(s)}</div>
+ <div class="grid"><div class="sub"><div class="soft">Entradas do mês</div><b class="e">+ ${R(soma(m,"e"))}</b></div><div class="sub"><div class="soft">Gastos do mês</div><b class="g">− ${R(soma(m,"g"))}</b></div></div></div>
+ ${d.metas.length?`<div class="card"><h2>Metas em andamento</h2>${d.metas.map(x=>`<div class="sub" style="margin-bottom:.5rem">${metaHTML(x)}</div>`).join("")}</div>`:`<div class="card soft">Crie sua primeira meta na aba Metas.</div>`}`},
+mov(){return `<h1>Movimentações</h1><div class="card"><div class="row tipo"><button class="${tipo=="e"?"on":""}" data-tipo="e">Ganhei</button><button class="${tipo=="g"?"on":""}" data-tipo="g">Gastei</button></div>
+ <div class="row"><input id="desc" placeholder="Com o quê?"><input id="val" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="R$" style="max-width:110px"></div>
+ <div class="row"><select id="cat">${CATS[tipo].map(c=>`<option>${c}</option>`).join("")}</select></div><div class="err" id="err"></div><button class="btn" data-act="add">Adicionar</button></div>
+ <div class="card"><h2>Histórico</h2><ul>${d.tx.length?d.tx.slice().reverse().map(t=>`<li><div class="d">${esc(t.desc)}<br><small class="soft">${t.c} · ${new Date(t.dt).toLocaleDateString("pt-BR")}</small></div><b class="${t.t}">${t.t=="e"?"+":"−"}${R(t.v)}</b><button class="x" data-del="${t.id}" aria-label="Apagar">✕</button></li>`).join(""):'<li class="soft">Nada ainda. Anote sua primeira entrada acima.</li>'}</ul></div>`},
+metas(){return `<h1>Metas e desejos</h1><div class="card"><h2>Novo desejo</h2><div class="row"><input id="mn" placeholder="Ex.: iPad"><input id="mv" type="number" min="1" inputmode="decimal" placeholder="Preço" style="max-width:110px"></div>
+ <div class="row"><input id="mf" type="file" accept="image/*"></div><div class="err" id="err"></div><button class="btn" data-act="meta">Criar meta</button></div>
+ ${d.metas.map(m=>`<div class="card"><div class="meta">${m.img?`<img class="ph" src="${m.img}" alt="">`:'<div class="ph">🎁</div>'}<div class="d">${metaHTML(m)}</div></div>
+ <div class="row" style="margin:.7rem 0 0"><input id="g${m.id}" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Quanto guardar"><button class="btn" style="max-width:110px" data-guardar="${m.id}">Guardar</button><button class="x" data-delmeta="${m.id}" aria-label="Apagar meta">✕</button></div></div>`).join("")}`},
+plano(){const m=d.tx.filter(t=>doMes(t)&&t.t=="g"),gasto=m.reduce((s,t)=>s+t.v,0),L=d.limite;
+ const cats={};m.forEach(t=>cats[t.c]=(cats[t.c]||0)+t.v);const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+ return `<h1>Planejamento</h1><div class="card"><h2>Limite de gastos do mês</h2><div class="row"><input id="lim" type="number" min="0" inputmode="decimal" placeholder="${L?R(L):"Ex.: 150"}"><button class="btn" style="max-width:110px" data-act="lim">Salvar</button></div>
+ ${L?`<div class="bar"><i class="${gasto>L?"over":""}" style="width:${pct(gasto,L)}%"></i></div><div class="sp soft"><span>Gastou ${R(gasto)}</span><span>${gasto>L?"Passou "+R(gasto-L):"Sobram "+R(L-gasto)}</span></div>`:'<div class="soft">Defina quanto pode gastar por mês.</div>'}</div>
+ <div class="card"><h2>Onde você mais gasta</h2>${top.length?top.map(([c,v])=>`<div class="sp"><span>${c}</span><b>${R(v)}</b></div><div class="bar"><i style="width:${pct(v,top[0][1])}%"></i></div>`).join(""):'<div class="soft">Sem gastos neste mês.</div>'}</div>`},
+stats(){const ms=[];for(let i=5;i>=0;i--){const x=new Date();x.setDate(1);x.setMonth(x.getMonth()-i);const k=x.getFullYear()+"-"+x.getMonth(),a=d.tx.filter(t=>mk(t.dt)==k);ms.push({n:x.toLocaleDateString("pt-BR",{month:"short"}).replace(".",""),e:soma(a,"e"),g:soma(a,"g")})}
+ const mx=Math.max(1,...ms.map(m=>Math.max(m.e,m.g))),guard=d.metas.reduce((s,m)=>s+m.g,0),cur=ms[5],prev=ms[4];
+ return `<h1>Estatísticas</h1><div class="card"><h2>Últimos 6 meses</h2><div class="soft"><span class="e">■</span> entrou &nbsp; <span class="g">■</span> gastou</div>
+ <div class="chart">${ms.map(m=>`<div class="col"><div><span style="height:${m.e/mx*100}%;background:var(--in)"></span><span style="height:${m.g/mx*100}%;background:var(--out)"></span></div><small class="soft">${m.n}</small></div>`).join("")}</div></div>
+ <div class="grid"><div class="card"><div class="soft">Guardado em metas</div><b class="e">${R(guard)}</b></div><div class="card"><div class="soft">Gastos vs. mês passado</div><b class="${cur.g>prev.g?"g":"e"}">${prev.g?(cur.g>prev.g?"+":"")+Math.round((cur.g-prev.g)/prev.g*100)+"%":"—"}</b></div></div>`}};
+function render(){$("app").innerHTML=V[tab]();$("nav").innerHTML=TABS.map(([k,i,n])=>`<button class="${k==tab?"on":""}" data-tab="${k}"><big>${i}</big>${n}</button>`).join("")}
+function foto(f){return new Promise(r=>{if(!f)return r(null);const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),s=160/Math.max(im.width,im.height);c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.7))};im.onerror=()=>r(null);im.src=URL.createObjectURL(f)})}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const s=b.dataset,err=t=>$("err").textContent=t;
+ if(s.tab){tab=s.tab;render();scrollTo(0,0);return}
+ if(s.tipo){tipo=s.tipo;render();return}
+ if(s.act=="add"){const v=parseFloat($("val").value);if(!(v>0))return err("Coloque um valor maior que zero.");d.tx.push({id:Date.now(),t:tipo,v,desc:$("desc").value.trim()||$("cat").value,c:$("cat").value,dt:Date.now()})}
+ else if(s.del)d.tx=d.tx.filter(t=>t.id!=s.del);
+ else if(s.act=="meta"){const n=$("mn").value.trim(),v=parseFloat($("mv").value);if(!n||!(v>0))return err("Dê um nome e um preço para a meta.");d.metas.push({id:Date.now(),n,v,g:0,img:await foto($("mf").files[0])})}
+ else if(s.guardar){const m=d.metas.find(x=>x.id==s.guardar),v=parseFloat($("g"+m.id).value);if(!(v>0))return;m.g+=v;d.tx.push({id:Date.now(),t:"g",v,desc:"Guardado: "+m.n,c:"Meta",dt:Date.now()})}
+ else if(s.delmeta)d.metas=d.metas.filter(x=>x.id!=s.delmeta);
+ else if(s.act=="lim")d.limite=parseFloat($("lim").value)||0;
+ else return;save();render()});
+let ip=null;const ios=/iphone|ipad/i.test(navigator.userAgent),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const _r=render;render=function(){_r();const el=$("inst");if(!el||standalone)return;
+ if(ip)el.innerHTML='<button class="btn" data-act="instalar" style="margin-bottom:.9rem">📲 Instalar app no celular</button>';
+ else if(ios)el.innerHTML='<div class="card soft">📲 Para instalar: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</div>';};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;render()});
+addEventListener("appinstalled",()=>{ip=null;render()});
+document.addEventListener("click",async e=>{if(e.target.closest('[data-act="instalar"]')&&ip){ip.prompt();await ip.userChoice;ip=null;render()}});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+render();
+</script>
+</body>
+</html>
